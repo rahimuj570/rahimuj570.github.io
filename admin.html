@@ -356,6 +356,7 @@
         { key: "title", label: "Professional Title", type: "text", required: true },
         { key: "shortBio", label: "Short Bio (Hero Subtitle)", type: "textarea", required: true },
         { key: "longBio", label: "Long Bio (About Me)", type: "textarea", required: true },
+        { key: "technicalHighlights", label: "Technical Highlights (One per line: Title: Description)", type: "textarea", rows: 5, placeholder: "Multiplatform Deployment: Production experience on both Google Play & App Store.\nState Management: Provider, Riverpod, MVVM.\nBackend Integration: Firebase, REST APIs, Dio, WebSockets.\nClean Architecture: SOLID Principles, Dependency Injection, MVVM." },
         { key: "profileImage", label: "Profile Image Filepath", type: "text", required: true },
         { key: "resumeUrl", label: "Resume URL", type: "text", required: true },
         { key: "githubUrl", label: "GitHub URL", type: "text" },
@@ -370,7 +371,7 @@
         { key: "visible", label: "Active", type: "checkbox" }
       ],
       skills: [
-        { key: "category", label: "Category", type: "select", options: ["Primary", "Architecture & State Management", "Backend & Integration", "Databases", "Deployment", "Tools & Other"], required: true },
+        { key: "category", label: "Category", type: "select", options: ["Primary", "Architecture & State Management", "Deployment", "Backend & Integration", "Databases & Local Storage", "Tools & Workflow", "Databases", "Tools & Other"], required: true },
         { key: "name", label: "Skill Name", type: "text", required: true },
         { key: "order", label: "Display Order", type: "number", required: true },
         { key: "visible", label: "Visible", type: "checkbox" }
@@ -574,8 +575,12 @@
     function openEditModal(docId) {
       editingDocId = docId;
       document.getElementById("modalTitle").textContent = `Edit Entry in '${currentCollection}'`;
-      const record = activeRecords.find(r => r.id === docId);
-      generateFields(record || {});
+      const found = activeRecords.find(r => r.id === docId);
+      const record = found ? { ...found } : {};
+      if (currentCollection === "profile" && (!record.technicalHighlights || record.technicalHighlights.trim() === "")) {
+        record.technicalHighlights = "Multiplatform Deployment: Production experience on both Google Play & App Store.\nState Management: Provider, Riverpod, MVVM.\nBackend Integration: Firebase, REST APIs, Dio, WebSockets.\nClean Architecture: SOLID Principles, Dependency Injection, MVVM.";
+      }
+      generateFields(record);
       modal.classList.add("show");
     }
 
@@ -598,7 +603,8 @@
           const textarea = document.createElement("textarea");
           textarea.id = `field_${field.key}`;
           textarea.required = !!field.required;
-          textarea.rows = 4;
+          textarea.rows = field.rows || 4;
+          if (field.placeholder) textarea.placeholder = field.placeholder;
           textarea.value = value;
           div.appendChild(textarea);
         } else if (field.type === "select") {

@@ -132,9 +132,63 @@ document.addEventListener('DOMContentLoaded', () => {
           if (heroSub) heroSub.textContent = profile.shortBio;
         }
         if (profile.longBio) {
+          const aboutTextContainer = document.querySelector('.about-text');
           const longBioEl = document.getElementById('longBio');
-          if (longBioEl) longBioEl.textContent = profile.longBio;
+          
+          // Convert literal string "\n" (if typed) into real newlines
+          const normalizedBio = profile.longBio.replace(/\\n/g, '\n').trim();
+          
+          // Split by blank lines (double newlines) into individual paragraphs
+          const paragraphs = normalizedBio.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+          
+          if (aboutTextContainer && paragraphs.length > 1) {
+            aboutTextContainer.innerHTML = '';
+            paragraphs.forEach((pText, idx) => {
+              const p = document.createElement('p');
+              if (idx === 0) p.id = 'longBio';
+              p.textContent = pText;
+              aboutTextContainer.appendChild(p);
+            });
+          } else if (longBioEl) {
+            longBioEl.textContent = normalizedBio;
+          }
         }
+
+        // Technical Highlights Hydration
+        if (profile.technicalHighlights && typeof profile.technicalHighlights === 'string' && profile.technicalHighlights.trim() !== '') {
+          const highlightsList = document.getElementById('highlightsList') || document.querySelector('.highlights-list');
+          if (highlightsList) {
+            const rawLines = profile.technicalHighlights
+              .replace(/\\n/g, '\n')
+              .split('\n')
+              .map(l => l.trim())
+              .filter(Boolean);
+
+            if (rawLines.length > 0) {
+              highlightsList.innerHTML = '';
+              rawLines.forEach(line => {
+                const li = document.createElement('li');
+                const colonIdx = line.indexOf(':');
+                
+                let contentHTML = '';
+                if (colonIdx !== -1) {
+                  const title = line.substring(0, colonIdx).trim();
+                  const desc = line.substring(colonIdx + 1).trim();
+                  contentHTML = `<strong>${title}:</strong> ${desc}`;
+                } else {
+                  contentHTML = line;
+                }
+
+                li.innerHTML = `
+                  <span class="icon">✓</span>
+                  <span class="text">${contentHTML}</span>
+                `;
+                highlightsList.appendChild(li);
+              });
+            }
+          }
+        }
+
         if (profile.profileImage && typeof profile.profileImage === 'string' && profile.profileImage.trim() !== '' && profile.profileImage !== 'null' && profile.profileImage !== 'undefined') {
           const profileImg = document.getElementById('profileImage');
           if (profileImg) profileImg.src = profile.profileImage;
@@ -235,16 +289,45 @@ document.addEventListener('DOMContentLoaded', () => {
         if (container) {
           container.innerHTML = ''; // Clear fallback grid
           
+          // Reordered 6-card grid hierarchy
+          const categoryOrder = [
+            'Primary',
+            'Architecture & State Management',
+            'Deployment',
+            'Backend & Integration',
+            'Databases & Local Storage',
+            'Tools & Workflow'
+          ];
+
+          // Normalize legacy/alias category names if present
+          const normalizeCategory = (cat) => {
+            if (!cat) return 'Tools & Workflow';
+            const trimmed = cat.trim();
+            if (trimmed === 'Databases') return 'Databases & Local Storage';
+            if (trimmed === 'Tools & Other') return 'Tools & Workflow';
+            return trimmed;
+          };
+
           // Group skills by category
           const categories = {};
           skills.forEach(skill => {
-            const cat = skill.category || 'Other';
+            const cat = normalizeCategory(skill.category);
             if (!categories[cat]) categories[cat] = [];
             categories[cat].push(skill);
           });
 
+          // Sort category keys according to the defined grid hierarchy
+          const sortedCategories = Object.keys(categories).sort((a, b) => {
+            const indexA = categoryOrder.indexOf(a);
+            const indexB = categoryOrder.indexOf(b);
+            if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+            if (indexA !== -1) return -1;
+            if (indexB !== -1) return 1;
+            return a.localeCompare(b);
+          });
+
           // Render categories
-          Object.keys(categories).forEach(cat => {
+          sortedCategories.forEach(cat => {
             const card = document.createElement('div');
             card.className = 'skills-category-card';
             card.innerHTML = `<h3 class="category-title">${cat}</h3>`;

@@ -470,6 +470,10 @@ img {
   color: var(--text-secondary);
 }
 
+.about-text p {
+  white-space: pre-line;
+}
+
 .about-stats-card {
   background-color: var(--bg-secondary);
   border: 1.5px solid var(--border-color);
